@@ -103,8 +103,8 @@ BlockInds valid_block_inds(TensorProduct::Ptr codomain, TensorProduct::Ptr domai
 
 /// Backend for Abelian symmetries with symmetric braiding.
 ///
-/// Besides Abelian groups, this includes fermions (e.g. `FermionParity`), for which braiding
-/// two legs gives a sign per block.
+/// Besides Abelian groups, this includes symmetries with a single fermionic factor (e.g.
+/// `FermionParity`), for which braiding two odd legs gives a sign.
 ///
 /// Notes:
 ///

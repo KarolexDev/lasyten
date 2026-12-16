@@ -450,6 +450,17 @@ finish_mask(MaskPieces&& m,
       symmetry, std::move(sectors), m.multiplicities, is_dual, basis_perm_opt);
     return { std::move(data), std::move(small_leg) };
 }
+
+/// The fermion parity (``true`` if odd) of each sector of ``leg``, from its topological twist.
+std::vector<bool>
+fermion_parities(Leg::Ptr const& leg)
+{
+    auto const& space = *as_space(leg);
+    std::vector<bool> res;
+    for (auto const& sector : space.sector_decomposition)
+        res.push_back(space.symmetry->topological_twist(sector).real() < 0);
+    return res;
+}
 } // namespace
 
 // ---- 01_valid_wrap_ctor.cpp ----
@@ -940,7 +951,10 @@ AbelianBackend::get_dtype_from_data(DataPtr a)
 bool
 AbelianBackend::supports_symmetry(Symmetry::Ptr symmetry)
 {
-    return symmetry->is_abelian() && symmetry->has_symmetric_braid();
+    auto const num_fermionic = std::count_if(symmetry->factors.begin(),
+                                             symmetry->factors.end(),
+                                             [](auto const& f) { return f->is_fermionic; });
+    return symmetry->is_abelian() && symmetry->has_symmetric_braid() && num_fermionic <= 1;
 }
 
 py::object
@@ -1145,9 +1159,6 @@ AbelianBackend::permute_legs(TensorCPtr a,
                              std::vector<std::optional<int64>> levels,
                              std::vector<std::optional<bool>> bend_right)
 {
-    if (a->symmetry->is_fermionic) {
-        throw NotImplemented("permute_legs for fermionic braiding");
-    }
     auto a_data = data_from_tensor(a);
     std::vector<int64> axes_perm = codomain_idcs;
     for (auto it = domain_idcs.rbegin(); it != domain_idcs.rend(); ++it)
@@ -1155,6 +1166,41 @@ AbelianBackend::permute_legs(TensorCPtr a,
     std::vector<BlockBackend::BlockPtr> blocks;
     for (auto const& b : a_data->blocks)
         blocks.push_back(block_backend->permute_axes(b, axes_perm));
+    if (a->symmetry->is_fermionic) {
+        // sign (-1)^(N_inv + N_left), with N_inv the pairs of odd legs whose order is reversed by
+        // axes_perm and N_left the odd legs that bend left
+        std::size_t const num_legs = axes_perm.size();
+        int64 const num_codomain_legs = a->num_codomain_legs();
+        std::vector<std::size_t> new_pos(num_legs);
+        for (std::size_t i = 0; i < num_legs; ++i)
+            new_pos[static_cast<std::size_t>(axes_perm[i])] = i;
+        std::vector<bool> bends_left(num_legs, false);
+        for (std::size_t l = 0; l < num_legs; ++l) {
+            bool const was_codomain = static_cast<int64>(l) < num_codomain_legs;
+            bool const is_codomain = new_pos[l] < codomain_idcs.size();
+            bends_left[l] = was_codomain != is_codomain && !bend_right[l].value();
+        }
+        std::vector<std::vector<bool>> parities;
+        for (auto const& leg : conventional_leg_order(a))
+            parities.push_back(fermion_parities(leg));
+        auto const minus_one = block_backend->as_scalar(complex128{ -1. }, a->dtype);
+        std::vector<std::size_t> odd_legs;
+        for (std::size_t r = 0; r < blocks.size(); ++r) {
+            odd_legs.clear();
+            for (std::size_t l = 0; l < num_legs; ++l) {
+                if (parities[l][static_cast<std::size_t>(a_data->block_inds(r, l))])
+                    odd_legs.push_back(l);
+            }
+            bool sign = false;
+            for (std::size_t n = 0; n < odd_legs.size(); ++n) {
+                sign ^= bends_left[odd_legs[n]];
+                for (std::size_t m = n + 1; m < odd_legs.size(); ++m)
+                    sign ^= new_pos[odd_legs[n]] > new_pos[odd_legs[m]];
+            }
+            if (sign)
+                blocks[r] = block_backend->mul(minus_one, blocks[r]);
+        }
+    }
     BlockInds block_inds = a_data->block_inds.take_columns_i64(axes_perm);
     return wrap(make_data(a->dtype, a_data->device, std::move(blocks), block_inds, false));
 }
