@@ -33,6 +33,8 @@ class BaseSymmetry : public std::enable_shared_from_this<BaseSymmetry>
     SectorArray empty_sector_array;
     bool has_complex_topological_data = false;
     bool trivial_shift = true;
+    /// If the symmetry, or one of its factors, has fermionic braiding.
+    bool is_fermionic = false;
 
     BaseSymmetry(FusionStyle fusion_style,
                  BraidingStyle braiding_style,

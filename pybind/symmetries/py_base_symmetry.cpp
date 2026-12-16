@@ -47,7 +47,8 @@ bind_base_symmetry(nb::module_& m)
       .def_prop_ro("empty_sector_array",
                    [](BaseSymmetry const& self) { return self.empty_sector_array; })
       .def_ro("has_complex_topological_data", &BaseSymmetry::has_complex_topological_data)
-      .def_ro("trivial_shift", &BaseSymmetry::trivial_shift);
+      .def_ro("trivial_shift", &BaseSymmetry::trivial_shift)
+      .def_ro("is_fermionic", &BaseSymmetry::is_fermionic);
 
     cls
       .def_prop_ro("can_be_dropped",

@@ -114,6 +114,8 @@ Symmetry::Symmetry(std::vector<SymmetryFactor::Ptr> factors_in)
     });
     trivial_shift =
       std::all_of(factors.begin(), factors.end(), [](auto const& f) { return f->trivial_shift; });
+    is_fermionic =
+      std::any_of(factors.begin(), factors.end(), [](auto const& f) { return f->is_fermionic; });
 
     std::vector<Dtype> dtypes;
     dtypes.reserve(factors.size());

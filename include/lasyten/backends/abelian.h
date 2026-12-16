@@ -101,7 +101,10 @@ class AbelianBackendData : public TensorBackend::Data
 /// Charge-allowed block index combinations for ``codomain`` / ``domain``, lexsorted.
 BlockInds valid_block_inds(TensorProduct::Ptr codomain, TensorProduct::Ptr domain);
 
-/// Backend for Abelian group symmetries.
+/// Backend for Abelian symmetries with symmetric braiding.
+///
+/// Besides Abelian groups, this includes fermions (e.g. `FermionParity`), for which braiding
+/// two legs gives a sign per block.
 ///
 /// Notes:
 ///

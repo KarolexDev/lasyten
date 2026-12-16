@@ -940,7 +940,7 @@ AbelianBackend::get_dtype_from_data(DataPtr a)
 bool
 AbelianBackend::supports_symmetry(Symmetry::Ptr symmetry)
 {
-    return symmetry->is_abelian() && symmetry->has_trivial_braid();
+    return symmetry->is_abelian() && symmetry->has_symmetric_braid();
 }
 
 py::object
@@ -1145,6 +1145,9 @@ AbelianBackend::permute_legs(TensorCPtr a,
                              std::vector<std::optional<int64>> levels,
                              std::vector<std::optional<bool>> bend_right)
 {
+    if (a->symmetry->is_fermionic) {
+        throw NotImplemented("permute_legs for fermionic braiding");
+    }
     auto a_data = data_from_tensor(a);
     std::vector<int64> axes_perm = codomain_idcs;
     for (auto it = domain_idcs.rbegin(); it != domain_idcs.rend(); ++it)
@@ -2953,6 +2956,9 @@ AbelianBackend::partial_trace(SymmetricTensorCPtr tensor,
     // dictionary res_block_inds_row -> Block
     // by charge rule, should be impossible to get multiple blocks.
     // ---
+    if (tensor->symmetry->is_fermionic) {
+        throw NotImplemented("partial_trace for fermionic braiding");
+    }
     int64 N = tensor->num_legs;
     int64 K = tensor->num_codomain_legs();
     std::vector<int64> idcs1, idcs2;
@@ -3503,6 +3509,9 @@ AbelianBackend::trace_full(SymmetricTensorCPtr a,
     // --- hints from Python AbelianBackend.trace_full ---
     // else: block is entirely off-diagonal and does not contribute to the trace
     // ---
+    if (a->symmetry->is_fermionic) {
+        throw NotImplemented("trace_full for fermionic braiding");
+    }
     auto a_data = data_from_tensor(a);
     int64 K = a->num_codomain_legs();
     auto res = zero_scalar_of(*block_backend, a_data->dtype);

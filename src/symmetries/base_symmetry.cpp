@@ -29,6 +29,7 @@ BaseSymmetry::BaseSymmetry(FusionStyle fusion_style_,
   , empty_sector_array(SectorArray::empty(trivial_sector_.len()))
   , has_complex_topological_data(has_complex_topological_data_)
   , trivial_shift(trivial_shift_)
+  , is_fermionic(braiding_style_ == BraidingStyle::fermionic)
 {
     if (trivial_sector_.len() == 0) {
         throw std::invalid_argument("BaseSymmetry: invalid trivial_sector length");
